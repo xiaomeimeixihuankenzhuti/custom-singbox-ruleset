@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         YouTube → 哔哩哔哩伪装
 // @namespace    hermes.local.bili-camo
-// @version      1.0.0
+// @version      1.3.0
 // @description  把 YouTube 伪装成哔哩哔哩：亮色皮肤、小电视 LOGO、粉色主色、标签页标题与图标
+// @changelog    1.3.0 favicon 改 PNG（Safari 26 以下不认 SVG）+ MutationObserver 抢占
 // @author       hermes
 // @match        https://*.youtube.com/*
 // @match        https://*.youtube-nocookie.com/*
@@ -13,6 +14,9 @@
 
 (function () {
   'use strict';
+
+  const VERSION = '1.3.0';
+  try { window.__biliCamoVersion = VERSION; } catch (e) {}
 
   const PINK = '#fb7299';   // bilibili 主色
   const BLUE = '#00aeec';   // bilibili 链接/UP主色
