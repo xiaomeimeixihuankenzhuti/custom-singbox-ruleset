@@ -159,6 +159,8 @@ ytd-watch-metadata, #below { background:transparent !important; box-shadow:none 
 ytd-reel-shelf-renderer { display:none !important; }                                   /* Shorts 货架 */
 ytd-guide-entry-renderer a[title="Shorts"],
 ytd-mini-guide-entry-renderer[aria-label="Shorts"] { display:none !important; }        /* Shorts 入口 */
+yt-upsell-dialog-renderer, ytd-mealbar-promo-renderer { display:none !important; }     /* 带红色 logo 的推广弹窗 */
+ytmusic-guide-entry-renderer, ytd-guide-entry-renderer a[title="YouTube Music"] { display:none !important; }
 `;
 
   function addStyle() {
@@ -246,24 +248,9 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"] { display:none !important; } 
   );
 
   function paintFavicon() {
-    /* YouTube 同时声明了 16/32/48/96/144 多个 <link rel=icon>，且会自己改写 href。
-       逐个按 href 值比对（不用一次性标记），任何被抢回的都会在下一 tick 改回来。 */
-    const links = document.querySelectorAll('link[rel*="icon"]');
-    if (!links.length) {
-      const l = document.createElement('link');
-      l.rel = 'icon';
-      (document.head || document.documentElement).appendChild(l);
-      l.setAttribute('href', FAVICON);
-      return;
-    }
-    links.forEach(function (l) {
-      if (l.getAttribute('href') !== FAVICON) {
-        if (!l.getAttribute('type')) l.setAttribute('type', 'image/svg+xml');
-        l.setAttribute('href', FAVICON);
-      }
-    });
-
-    /* 再补一条高优先级 SVG（sizes=any），Safari 优先吃 vector 版本，避免退回 ico */
+    /* YouTube 声明了 16/32/48/96/144 多个 <link rel=icon>，且（首页尤其）会周期性把自己的
+       href 改回去。策略：只保留我们自己那一条 sizes="any" 的 SVG，其余全部移除；
+       再挂 MutationObserver 在 head 上，谁被插回来就同步删掉。 */
     let best = document.getElementById('bili-favicon');
     if (!best) {
       best = document.createElement('link');
@@ -271,9 +258,29 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"] { display:none !important; } 
       best.rel = 'icon';
       best.type = 'image/svg+xml';
       best.setAttribute('sizes', 'any');
+      best.setAttribute('href', FAVICON);
       (document.head || document.documentElement).appendChild(best);
+    } else if (best.getAttribute('href') !== FAVICON) {
+      best.setAttribute('href', FAVICON);
     }
-    if (best.getAttribute('href') !== FAVICON) best.setAttribute('href', FAVICON);
+
+    document.querySelectorAll('link[rel*="icon"]').forEach(function (l) {
+      if (l !== best) l.remove();
+    });
+  }
+
+  /* head 里出现任何 icon link 就立刻抢回，不给浏览器绘制 YouTube 图标的机会 */
+  let faviconGuard = false;
+  function installFaviconGuard() {
+    if (faviconGuard || !document.head) return;
+    faviconGuard = true;
+    new MutationObserver(function () { paintFavicon(); })
+      .observe(document.head, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['href', 'rel']
+      });
   }
 
   /* ---------------- 标签页标题 ---------------- */
@@ -302,6 +309,7 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"] { display:none !important; } 
     paintLogo();
     paintGuide();
     paintFavicon();
+    installFaviconGuard();
     paintTitle();
   }
 
