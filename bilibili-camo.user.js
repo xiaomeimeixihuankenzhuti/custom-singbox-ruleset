@@ -262,6 +262,18 @@ ytd-mini-guide-entry-renderer[aria-label="Shorts"] { display:none !important; } 
         l.setAttribute('href', FAVICON);
       }
     });
+
+    /* 再补一条高优先级 SVG（sizes=any），Safari 优先吃 vector 版本，避免退回 ico */
+    let best = document.getElementById('bili-favicon');
+    if (!best) {
+      best = document.createElement('link');
+      best.id = 'bili-favicon';
+      best.rel = 'icon';
+      best.type = 'image/svg+xml';
+      best.setAttribute('sizes', 'any');
+      (document.head || document.documentElement).appendChild(best);
+    }
+    if (best.getAttribute('href') !== FAVICON) best.setAttribute('href', FAVICON);
   }
 
   /* ---------------- 标签页标题 ---------------- */
