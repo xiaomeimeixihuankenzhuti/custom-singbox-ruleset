@@ -7,7 +7,8 @@
         "googleapis.com",
         "npmjs.org",
         "registry.npmjs.org",
-	"etahub.com"
+	"etahub.com",
+       "stripe.com"
       ]
     }
   ]
